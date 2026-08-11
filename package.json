@@ -1,0 +1,12 @@
+{
+  "name": "codealpha-dataredundancysystem",
+  "version": "1.0.0",
+  "description": "Standalone Task 1 project for SHA-256 data deduplication",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
