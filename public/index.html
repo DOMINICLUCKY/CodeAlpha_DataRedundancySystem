@@ -2,42 +2,551 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Data Redundancy Engine</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CodeAlpha Data Redundancy System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <style>
+    :root { color-scheme: dark; }
+    body { font-family: 'Inter', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 p-8 font-sans min-h-screen">
-  <div class="max-w-3xl mx-auto space-y-6">
-    <a href="/" class="text-indigo-400 text-sm font-medium hover:underline">← Return to Dashboard</a>
-    <h1 class="text-2xl font-bold text-slate-100">Data Redundancy Removal System</h1>
-    
-    <form id="f1" class="bg-slate-900 border border-slate-800 p-6 rounded-xl space-y-4">
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Title</label>
-        <input type="text" id="t" required class="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-lg focus:outline-none focus:border-indigo-500 text-sm">
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <div class="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top_left,_rgba(56,189,248,0.16),_transparent_35%),radial-gradient(circle_at_top_right,_rgba(59,130,246,0.14),_transparent_30%),linear-gradient(180deg,#020617_0%,#020617_45%,#0f172a_100%)]"></div>
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+    <header class="mb-6 rounded-3xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-cyan-950/20 backdrop-blur-xl">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div class="space-y-4">
+          <div class="inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.3em] text-cyan-200">
+            <i data-lucide="database-zap" class="h-4 w-4"></i>
+            Task 1 // Data Redundancy System
+          </div>
+          <div class="space-y-2">
+            <h1 class="text-3xl font-black tracking-tight text-white sm:text-4xl">Cloud Records Deduplication Command Center</h1>
+            <p class="max-w-3xl text-sm leading-6 text-slate-300 sm:text-base">Validate payloads, analyze similarity, visualize SHA-256 fingerprints, and keep the database clean with graceful offline caching.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-xs font-semibold uppercase tracking-[0.25em] text-slate-300 sm:grid-cols-4">
+          <div class="rounded-2xl border border-white/10 bg-slate-900/80 px-4 py-3 text-center">JSON/Text Validator</div>
+          <div class="rounded-2xl border border-white/10 bg-slate-900/80 px-4 py-3 text-center">SHA-256 Monitor</div>
+          <div class="rounded-2xl border border-white/10 bg-slate-900/80 px-4 py-3 text-center">CSV Export</div>
+          <div class="rounded-2xl border border-white/10 bg-slate-900/80 px-4 py-3 text-center">Local Fallback</div>
+        </div>
       </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Content Payload</label>
-        <textarea id="c" required rows="3" class="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-lg focus:outline-none focus:border-indigo-500 text-sm"></textarea>
+    </header>
+
+    <section id="offlineBanner" class="mb-6 hidden rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
+      Backend unreachable. LocalStorage caching is active until the API is reachable again.
+    </section>
+
+    <section class="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+      <div class="space-y-6">
+        <section class="rounded-3xl border border-white/10 bg-slate-950/70 p-5 shadow-2xl shadow-cyan-950/20 backdrop-blur-xl">
+          <div class="mb-5 flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-semibold text-white">Submission Console</h2>
+              <p class="text-sm text-slate-400">Normalize payloads before hashing to prevent redundant ingestion.</p>
+            </div>
+            <div id="spinner" class="hidden items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-2 text-xs font-semibold text-cyan-200">
+              <span class="h-2.5 w-2.5 animate-pulse rounded-full bg-cyan-300"></span>
+              Processing
+            </div>
+          </div>
+
+          <div class="mb-4 inline-flex rounded-2xl border border-white/10 bg-slate-900/70 p-1 text-sm">
+            <button id="modeJson" class="rounded-xl px-4 py-2 font-semibold transition">JSON Mode</button>
+            <button id="modeText" class="rounded-xl px-4 py-2 font-semibold transition">Text Mode</button>
+          </div>
+
+          <form id="submissionForm" class="space-y-4">
+            <div class="grid gap-4 md:grid-cols-2">
+              <label class="space-y-2">
+                <span class="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Title</span>
+                <input id="titleInput" type="text" placeholder="Monthly backup manifest" class="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20">
+              </label>
+              <label class="space-y-2">
+                <span class="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Search Existing Records</span>
+                <input id="searchInput" type="text" placeholder="Filter by title or content" class="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20">
+              </label>
+            </div>
+
+            <label class="space-y-2">
+              <span class="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Payload Validator</span>
+              <textarea id="payloadInput" rows="8" placeholder='Paste JSON like {"title":"Report","content":"Quarterly snapshot"} or plain text payload.' class="mono w-full rounded-3xl border border-white/10 bg-slate-950 px-4 py-4 text-sm text-cyan-50 outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"></textarea>
+            </label>
+
+            <div class="grid gap-4 md:grid-cols-3">
+              <div class="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
+                <div class="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Payload Status</div>
+                <div id="validationState" class="mt-2 text-sm font-semibold text-cyan-200">Awaiting payload</div>
+              </div>
+              <div class="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
+                <div class="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Similarity Rating</div>
+                <div class="mt-2 flex items-end gap-2">
+                  <div id="similarityValue" class="text-2xl font-black text-white">0%</div>
+                  <div class="mb-1 h-2 flex-1 overflow-hidden rounded-full bg-slate-800">
+                    <div id="similarityBar" class="h-full w-0 rounded-full bg-gradient-to-r from-cyan-400 via-sky-400 to-blue-500 transition-all duration-500"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
+                <div class="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Submission Hash</div>
+                <div id="hashDisplay" class="mono mt-2 break-all text-sm text-emerald-200">Waiting for input...</div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+              <button type="button" id="analyzeButton" class="inline-flex items-center gap-2 rounded-2xl bg-cyan-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400">
+                <i data-lucide="search-check" class="h-4 w-4"></i>
+                Analyze Similarity
+              </button>
+              <button type="submit" class="inline-flex items-center gap-2 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-5 py-3 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/20">
+                <i data-lucide="shield-check" class="h-4 w-4"></i>
+                Submit Unique Record
+              </button>
+              <button type="button" id="exportJsonButton" class="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+                <i data-lucide="download" class="h-4 w-4"></i>
+                Export JSON
+              </button>
+              <button type="button" id="exportCsvButton" class="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+                <i data-lucide="file-spreadsheet" class="h-4 w-4"></i>
+                Export CSV
+              </button>
+            </div>
+          </form>
+
+          <div id="messageBox" class="mt-4 hidden rounded-2xl border px-4 py-3 text-sm"></div>
+        </section>
+
+        <section class="rounded-3xl border border-white/10 bg-slate-950/70 p-5 shadow-2xl shadow-cyan-950/20 backdrop-blur-xl">
+          <div class="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-semibold text-white">Analysis Feed</h2>
+              <p class="text-sm text-slate-400">Live duplicate scoring and record matching.</p>
+            </div>
+            <div id="recordsCount" class="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-300">0 records</div>
+          </div>
+          <div id="analysisPanel" class="grid gap-4 md:grid-cols-2">
+            <div class="rounded-2xl border border-white/10 bg-slate-900/80 p-4">
+              <div class="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Best Match</div>
+              <div id="bestMatchTitle" class="mt-2 text-base font-semibold text-white">No comparison yet</div>
+              <div id="bestMatchContent" class="mt-2 text-sm text-slate-300">Enter a payload to inspect cloud records.</div>
+            </div>
+            <div class="rounded-2xl border border-white/10 bg-slate-900/80 p-4">
+              <div class="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Similarity Ledger</div>
+              <div id="analysisMetrics" class="mt-2 text-sm text-slate-300">Awaiting analysis response.</div>
+            </div>
+          </div>
+        </section>
       </div>
-      <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-lg text-sm font-medium transition">
-        Validate & Save
-      </button>
-    </form>
-    <div id="out" class="p-4 text-sm rounded-lg hidden font-mono"></div>
-  </div>
+
+      <aside class="space-y-6 rounded-3xl border border-white/10 bg-slate-950/70 p-5 shadow-2xl shadow-cyan-950/20 backdrop-blur-xl">
+        <div>
+          <h2 class="text-lg font-semibold text-white">Cloud Records Database</h2>
+          <p class="text-sm text-slate-400">Search and inspect normalized records.</p>
+        </div>
+        <div id="databaseList" class="space-y-3"></div>
+      </aside>
+    </section>
+  </main>
+
   <script>
-    document.getElementById('f1').onsubmit = async (e) => {
-      e.preventDefault();
-      const res = await fetch('/api/task1/insert', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ title: t.value, content: c.value })
-      });
-      const data = await res.json();
-      out.className = `p-4 text-sm rounded-lg font-mono border ${res.ok ? 'bg-emerald-950/40 border-emerald-500 text-emerald-300' : 'bg-red-950/40 border-red-500 text-red-300'}`;
-      out.innerText = data.message;
-      out.classList.remove('hidden');
+    lucide.createIcons();
+
+    const localKey = 'codealpha-task1-offline-records';
+    const spinner = document.getElementById('spinner');
+    const offlineBanner = document.getElementById('offlineBanner');
+    const messageBox = document.getElementById('messageBox');
+    const hashDisplay = document.getElementById('hashDisplay');
+    const validationState = document.getElementById('validationState');
+    const similarityValue = document.getElementById('similarityValue');
+    const similarityBar = document.getElementById('similarityBar');
+    const bestMatchTitle = document.getElementById('bestMatchTitle');
+    const bestMatchContent = document.getElementById('bestMatchContent');
+    const analysisMetrics = document.getElementById('analysisMetrics');
+    const databaseList = document.getElementById('databaseList');
+    const recordsCount = document.getElementById('recordsCount');
+    const titleInput = document.getElementById('titleInput');
+    const payloadInput = document.getElementById('payloadInput');
+    const searchInput = document.getElementById('searchInput');
+    const modeJson = document.getElementById('modeJson');
+    const modeText = document.getElementById('modeText');
+    const analyzeButton = document.getElementById('analyzeButton');
+    const exportJsonButton = document.getElementById('exportJsonButton');
+    const exportCsvButton = document.getElementById('exportCsvButton');
+    const submissionForm = document.getElementById('submissionForm');
+
+    let currentMode = 'json';
+    let records = [];
+    let visibleRecords = [];
+
+    const apiState = {
+      online: true,
+      fallbackActive: false
+    };
+
+    function setMode(mode) {
+      currentMode = mode;
+      modeJson.className = mode === 'json'
+        ? 'rounded-xl bg-cyan-400 px-4 py-2 font-semibold text-slate-950 transition'
+        : 'rounded-xl px-4 py-2 font-semibold text-slate-300 transition hover:text-white';
+      modeText.className = mode === 'text'
+        ? 'rounded-xl bg-cyan-400 px-4 py-2 font-semibold text-slate-950 transition'
+        : 'rounded-xl px-4 py-2 font-semibold text-slate-300 transition hover:text-white';
+      validationState.textContent = mode === 'json' ? 'JSON payload validator active' : 'Text payload validator active';
+      updateHashPreview();
     }
+
+    function showMessage(text, type = 'info') {
+      const styles = {
+        info: 'border-cyan-400/30 bg-cyan-400/10 text-cyan-100',
+        success: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-100',
+        error: 'border-rose-400/30 bg-rose-400/10 text-rose-100',
+        warn: 'border-amber-400/30 bg-amber-400/10 text-amber-100'
+      };
+      messageBox.className = `mt-4 rounded-2xl border px-4 py-3 text-sm ${styles[type]}`;
+      messageBox.textContent = text;
+      messageBox.classList.remove('hidden');
+    }
+
+    function setBusy(isBusy) {
+      spinner.classList.toggle('hidden', !isBusy);
+      spinner.classList.toggle('flex', isBusy);
+      analyzeButton.disabled = isBusy;
+      submissionForm.querySelector('button[type="submit"]').disabled = isBusy;
+    }
+
+    function normalizeText(text) {
+      return String(text || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    }
+
+    function safeJsonParse(value) {
+      try {
+        return { ok: true, data: JSON.parse(value) };
+      } catch (error) {
+        return { ok: false, data: null };
+      }
+    }
+
+    function getSubmission() {
+      const title = titleInput.value.trim();
+      const raw = payloadInput.value.trim();
+
+      if (!raw) {
+        return { ok: false, message: 'Payload is required.' };
+      }
+
+      if (currentMode === 'json' || raw.startsWith('{') || raw.startsWith('[')) {
+        const parsed = safeJsonParse(raw);
+        if (!parsed.ok || !parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
+          return { ok: false, message: 'JSON payload is invalid. Please provide a valid object.' };
+        }
+
+        const payloadTitle = parsed.data.title || title;
+        const payloadContent = parsed.data.content ?? parsed.data.data ?? parsed.data.payload;
+        if (!payloadTitle || payloadContent === undefined || payloadContent === null || payloadContent === '') {
+          return { ok: false, message: 'JSON payload must include title and content.' };
+        }
+
+        return {
+          ok: true,
+          title: String(payloadTitle),
+          content: typeof payloadContent === 'string' ? payloadContent : JSON.stringify(payloadContent, null, 2),
+          source: 'json'
+        };
+      }
+
+      if (!title) {
+        return { ok: false, message: 'Provide a title for text mode submissions.' };
+      }
+
+      return { ok: true, title, content: raw, source: 'text' };
+    }
+
+    async function computeHash(submission) {
+      const encoder = new TextEncoder();
+      const digest = await crypto.subtle.digest('SHA-256', encoder.encode(JSON.stringify({
+        content: normalizeText(submission.content),
+        title: normalizeText(submission.title)
+      })));
+      return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function updateHashPreview() {
+      const submission = getSubmission();
+      if (!submission.ok) {
+        hashDisplay.textContent = 'Waiting for valid input...';
+        similarityValue.textContent = '0%';
+        similarityBar.style.width = '0%';
+        validationState.textContent = submission.message || 'Awaiting payload';
+        return;
+      }
+
+      validationState.textContent = submission.source === 'json' ? 'JSON payload valid' : 'Plain text payload valid';
+      const hash = await computeHash(submission);
+      hashDisplay.textContent = hash;
+      if (records.length) {
+        const localScore = calculateLocalSimilarity(submission);
+        similarityValue.textContent = `${localScore}%`;
+        similarityBar.style.width = `${localScore}%`;
+      }
+    }
+
+    function calculateLocalSimilarity(submission) {
+      const target = `${normalizeText(submission.title)} ${normalizeText(submission.content)}`.split(/[^a-z0-9]+/i).filter(Boolean);
+      if (!target.length || !records.length) {
+        return 0;
+      }
+
+      let best = 0;
+      for (const record of records) {
+        const tokens = `${record.title} ${record.content}`.split(/[^a-z0-9]+/i).filter(Boolean);
+        const overlap = target.filter((token) => tokens.includes(token)).length;
+        const union = new Set([...target, ...tokens]).size || 1;
+        best = Math.max(best, Math.round((overlap / union) * 100));
+      }
+      return best;
+    }
+
+    function updateRecordsCount() {
+      recordsCount.textContent = `${records.length} records`;
+    }
+
+    function renderRecords() {
+      const filter = normalizeText(searchInput.value);
+      visibleRecords = records.filter((record) => {
+        const searchable = `${record.title} ${record.content} ${record.hash}`.toLowerCase();
+        return !filter || searchable.includes(filter);
+      });
+
+      databaseList.innerHTML = visibleRecords.length
+        ? visibleRecords.map((record, index) => `
+          <article class="rounded-2xl border border-white/10 bg-slate-900/80 p-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold uppercase tracking-[0.25em] text-cyan-200">REC-${index + 1}</div>
+                <h3 class="mt-1 text-base font-semibold text-white">${escapeHtml(record.title)}</h3>
+              </div>
+              <span class="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-200">Unique</span>
+            </div>
+            <p class="mt-3 line-clamp-3 text-sm leading-6 text-slate-300">${escapeHtml(record.content)}</p>
+            <div class="mt-4 space-y-2 text-xs text-slate-400">
+              <div class="mono break-all">${record.hash}</div>
+              <div>${new Date(record.createdAt).toLocaleString()}</div>
+            </div>
+          </article>
+        `).join('')
+        : '<div class="rounded-2xl border border-dashed border-white/10 bg-slate-900/50 p-5 text-sm text-slate-400">No records match the current search filter.</div>';
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function persistLocalRecord(record) {
+      const existing = JSON.parse(localStorage.getItem(localKey) || '[]');
+      const merged = [record, ...existing.filter((entry) => entry.hash !== record.hash)];
+      localStorage.setItem(localKey, JSON.stringify(merged.slice(0, 100)));
+    }
+
+    function loadLocalRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(localKey) || '[]');
+      } catch (error) {
+        return [];
+      }
+    }
+
+    async function fetchRecords() {
+      try {
+        const response = await fetch('/api/task1/data');
+        if (!response.ok) {
+          throw new Error('Failed to load records');
+        }
+
+        const data = await response.json();
+        records = data.data || [];
+        apiState.online = true;
+        apiState.fallbackActive = false;
+        offlineBanner.classList.add('hidden');
+      } catch (error) {
+        apiState.online = false;
+        apiState.fallbackActive = true;
+        offlineBanner.classList.remove('hidden');
+        records = loadLocalRecords();
+      }
+
+      updateRecordsCount();
+      renderRecords();
+      updateHashPreview();
+    }
+
+    async function apiFetch(url, options = {}) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 2500);
+      try {
+        const response = await fetch(url, { ...options, signal: controller.signal });
+        clearTimeout(timeout);
+        return response;
+      } catch (error) {
+        clearTimeout(timeout);
+        throw error;
+      }
+    }
+
+    async function runAnalysis() {
+      const submission = getSubmission();
+      if (!submission.ok) {
+        showMessage(submission.message, 'warn');
+        return;
+      }
+
+      setBusy(true);
+      try {
+        const response = await apiFetch('/api/data/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(submission)
+        });
+
+        if (!response.ok) {
+          throw new Error('Analysis failed');
+        }
+
+        const data = await response.json();
+        const score = data.matchPercent || 0;
+        similarityValue.textContent = `${score}%`;
+        similarityBar.style.width = `${score}%`;
+        bestMatchTitle.textContent = data.bestMatch ? data.bestMatch.title : 'No strong duplicate found';
+        bestMatchContent.textContent = data.bestMatch ? data.bestMatch.content : 'The record appears unique against the current cloud dataset.';
+        analysisMetrics.textContent = `Analyzed against ${data.analyzedAgainst} records. Exact match: ${data.exactMatch ? 'Yes' : 'No'}.`;
+        showMessage(data.exactMatch ? 'Exact duplicate signature detected.' : `Best match similarity: ${score}%`, data.exactMatch ? 'error' : 'info');
+      } catch (error) {
+        const localScore = calculateLocalSimilarity(submission);
+        similarityValue.textContent = `${localScore}%`;
+        similarityBar.style.width = `${localScore}%`;
+        bestMatchTitle.textContent = 'Local analysis fallback';
+        bestMatchContent.textContent = 'Backend unavailable. Local similarity scoring is active.';
+        analysisMetrics.textContent = 'Client-side analysis completed using cached records.';
+        showMessage('Backend analysis unavailable. Using local similarity scoring.', 'warn');
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function submitRecord(event) {
+      event.preventDefault();
+      const submission = getSubmission();
+      if (!submission.ok) {
+        showMessage(submission.message, 'warn');
+        return;
+      }
+
+      setBusy(true);
+      try {
+        const response = await apiFetch('/api/task1/insert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(submission)
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.message || 'Submission failed');
+        }
+
+        records = [data.data, ...records.filter((record) => record.hash !== data.data.hash)];
+        if (apiState.fallbackActive) {
+          persistLocalRecord(data.data);
+        }
+        updateRecordsCount();
+        renderRecords();
+        showMessage(data.message, 'success');
+      } catch (error) {
+        const offlineRecord = {
+          id: `OFFLINE-${Date.now()}`,
+          title: normalizeText(submission.title),
+          content: submission.content,
+          hash: await computeHash(submission),
+          createdAt: new Date().toISOString()
+        };
+        persistLocalRecord(offlineRecord);
+        records = [offlineRecord, ...records.filter((record) => record.hash !== offlineRecord.hash)];
+        apiState.fallbackActive = true;
+        offlineBanner.classList.remove('hidden');
+        updateRecordsCount();
+        renderRecords();
+        showMessage('Backend offline. Record cached locally and will remain visible in this session.', 'warn');
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function exportJson() {
+      try {
+        const response = await apiFetch('/api/data/export');
+        if (!response.ok) {
+          throw new Error('Export failed');
+        }
+
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = 'codealpha-clean-records.json';
+        anchor.click();
+        URL.revokeObjectURL(url);
+        showMessage('JSON export ready for download.', 'success');
+      } catch (error) {
+        showMessage('JSON export unavailable while offline.', 'warn');
+      }
+    }
+
+    function exportCsv() {
+      const csvRows = [
+        ['id', 'title', 'content', 'hash', 'createdAt'],
+        ...visibleRecords.map((record) => [
+          record.id,
+          `"${String(record.title).replaceAll('"', '""')}"`,
+          `"${String(record.content).replaceAll('"', '""')}"`,
+          record.hash,
+          record.createdAt
+        ])
+      ];
+
+      const csvContent = csvRows.map((row) => row.join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'codealpha-unique-records.csv';
+      anchor.click();
+      URL.revokeObjectURL(url);
+      showMessage('CSV export created from the visible unique entries.', 'success');
+    }
+
+    modeJson.addEventListener('click', () => setMode('json'));
+    modeText.addEventListener('click', () => setMode('text'));
+    analyzeButton.addEventListener('click', runAnalysis);
+    exportJsonButton.addEventListener('click', exportJson);
+    exportCsvButton.addEventListener('click', exportCsv);
+    submissionForm.addEventListener('submit', submitRecord);
+    searchInput.addEventListener('input', renderRecords);
+    titleInput.addEventListener('input', updateHashPreview);
+    payloadInput.addEventListener('input', updateHashPreview);
+
+    setMode('json');
+    fetchRecords();
+    updateHashPreview();
   </script>
 </body>
 </html>
